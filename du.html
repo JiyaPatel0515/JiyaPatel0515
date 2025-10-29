@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Secret Sky — Aniya Diary</title>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+  <style>
+    /* --- global layout & colors --- */
+    :root{
+      --accent: #d66ba0;
+      --accent-dark: #b44c89;
+      --home-bg1: #d7f1ff; /* sky blue */
+      --home-bg2: #ffe6f0; /* blush pink */
+      --diary-bg1: #fdeff5;
+      --diary-bg2: #ffe4ec;
+    }
+    *{box-sizing: border-box}
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+      /* default: dreamy home gradient (overridden visually when diary opens we keep cards similar) */
+      background: linear-gradient(135deg, var(--home-bg1), var(--home-bg2));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      transition: background 0.6s ease;
+    }
+
+    /* when diary open, change body bg to diary pink (so diary keeps original vibe) */
+    body.diary-open {
+      background: linear-gradient(135deg, var(--diary-bg1), var(--diary-bg2));
+    }
+
+    /* --- screens --- */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 30px;
+      width: 100%;
+      height: 100vh;
+      overflow-y: auto;
+      position: relative;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .screen.active { display:flex; }
+    h1 { font-family: 'Great Vibes', cursive; font-size: 3em; color: var(--accent); margin-bottom: 6px; }
+    p.lead { color:#6b3d5a; max-width:720px; margin-top:6px; }
+
+    /* --- home page layout --- */
+    .home-top {
+      width: 100%; max-width: 980px; margin: 10px auto; display:flex; gap:12px; align-items:center; justify-content:space-between;
+    }
+    .add-chapter {
+      display:flex; gap:8px; align-items:center;
+    }
+    .add-chapter input {
+      padding:10px 14px; border-radius:14px; border:1px solid rgba(180,76,137,0.18); outline:none; width:260px;
+      background: rgba(255,255,255,0.7); backdrop-filter: blur(4px);
+    }
+    .add-chapter button {
+      padding:10px 14px; border-radius:14px; border:none; background:var(--accent); color:#fff; cursor:pointer;
+      box-shadow: 0 6px 14px rgba(214,107,160,0.18);
+    }
+    .chapters-grid {
+      width:100%; max-width:980px; margin: 18px auto; display:grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap:14px;
+    }
+
+    /* chapter card: glassy */
+    .chapter-card {
+      position: relative;
+      background: rgba(255,255,255,0.9);
+      border-radius:16px;
+      padding:16px 16px 18px 16px;
+      box-shadow: 0 8px 20px rgba(80,60,80,0.08);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.6);
+      backdrop-filter: blur(6px);
+    }
+    .chapter-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 14px 40px rgba(84,54,86,0.12);
+    }
+    .chapter-card small { color:#8a5a77; display:block; margin-bottom:6px;}
+    .chapter-card h3 { margin:0; font-size:1.05em; color:#4a2b3e; font-weight:600; padding-right:36px; }
+
+    /* small icon buttons in corner */
+    .card-icons {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      display:flex;
+      gap:6px;
+    }
+    .icon-btn {
+      width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+      background: rgba(255,255,255,0.9); border:1px solid rgba(200,120,160,0.12);
+      box-shadow: 0 4px 10px rgba(120,70,110,0.06); cursor:pointer;
+      font-size:14px;
+      color: var(--accent);
+      transition: transform 0.12s, background 0.12s;
+    }
+    .icon-btn:hover { transform: scale(1.06); background: #fff; color: var(--accent-dark); }
+
+    .hint { font-size:0.9em; color:#7a4f6b; margin-top:8px; }
+
+    /* --- lock / intro / diary screens (kept similar to original) --- */
+    .lock-screen-content, .intro-screen-content, .diary-screen-content {
+      width:100%; max-width:900px; margin: 30px auto; display:flex; flex-direction:column; align-items:center;
+    }
+    .lock-screen .card, .diary-screen .card { width:100%; }
+    input[type="password"] {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+      font-size: 1em;
+      margin-top: 20px;
+      outline: none;
+      width:260px;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 25px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background 0.3s;
+    }
+    button:hover { background: var(--accent-dark); }
+
+    .secret-text {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.2em;
+      color: #c74f87;
+      margin-top: 30px;
+      cursor: pointer;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); opacity: 0.9; } }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      margin: 20px auto;
+      max-width: 700px;
+      text-align: left;
+    }
+    .quote { margin-top: 14px; font-style: italic; color: #8e4a72; max-width: 600px; }
+
+    /* --- diary entry area (as original) --- */
+    textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #ccc; font-family: 'Poppins', sans-serif; font-size: 1em; margin-top: 10px; resize: vertical; }
+    .entry { background-color: #fff7fa; border-left: 5px solid var(--accent); margin: 14px 0; padding: 14px; border-radius: 12px; position: relative; }
+    .entry-text { font-size: 1em; white-space: pre-wrap; color: #444; }
+    .entry-buttons { position: absolute; top: 10px; right: 12px; }
+    .entry-buttons button { border: none; background: none; color: var(--accent); font-size: 1em; cursor: pointer; margin-left: 6px; }
+    .entry-buttons button:hover { color: #aa5c8f; }
+    .hidden { display:none; }
+
+    .butterfly { position: absolute; top: 20px; right: 30px; font-size: 2em; animation: fly 10s infinite linear; }
+    @keyframes fly { 0% { transform: translate(0, 0); } 50% { transform: translate(-100px, 50px) rotate(30deg); } 100% { transform: translate(0, 0); } }
+
+    /* music toggle fixed button */
+    #musicToggle { position: fixed; bottom: 20px; right: 20px; background-color: #fff0f5; border: 2px solid var(--accent); color: var(--accent); border-radius: 50px; padding: 10px 20px; font-size: 0.9em; display: none; z-index:1000; cursor:pointer; }
+
+    /* responsive spacing */
+    @media (max-width:600px){
+      h1{ font-size:2em }
+      .add-chapter input{ width:150px; }
+      .card { padding:16px; }
+      .chapter-card{ padding:12px; }
+      .card-icons { top:6px; right:6px; gap:4px; }
+      .icon-btn { width:28px; height:28px; font-size:13px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Audio (keep file in same folder or change src) -->
+  <audio id="backgroundMusic" loop>
+    <source src="One-Love-Emotional-Piano-Strings(chosic.com).mp3" type="audio/mpeg">
+    <!-- browser fallback -->
+  </audio>
+
+  <!-- HOME SCREEN -->
+  <div id="homeScreen" class="screen active">
+    <div class="home-top">
+      <div>
+        <h1>My Secret Sky</h1>
+        <p class="lead">Tere liye ek private jagah — chapters add karo, double-click to open and feel the pages. Dreamy sky-blue → blush pink vibe 💌</p>
+      </div>
+      <div class="add-chapter" title="Add a new chapter">
+        <input id="newChapterName" placeholder="New chapter name (e.g. Chapter 2 — Intezaar)" />
+        <button id="addChapterBtn">+ Add Chapter</button>
+      </div>
+    </div>
+
+    <div class="chapters-grid" id="chaptersGrid">
+      <!-- chapter cards added dynamically -->
+    </div>
+    <div class="hint">Tip: Double-click a chapter card to open it. Use the ✏️ to rename and 🗑️ to delete a chapter.</div>
+  </div>
+
+  <!-- LOCK SCREEN (used when opening a chapter) -->
+  <div id="lockScreen" class="screen">
+    <div class="lock-screen-content">
+      <h1 id="lockTitle">Welcome</h1>
+      <p>Enter the secret password to unlock this chapter 🗝️</p>
+      <input type="password" id="passwordInput" placeholder="Enter password...">
+      <div style="display:flex; gap:10px;">
+        <button id="unlockBtn">Unlock</button>
+        <button id="backToHomeFromLock" style="background:#fff;color:var(--accent);border:2px solid var(--accent)">Back</button>
+      </div>
+      <p style="margin-top:12px;color:#7a4f6b;font-size:0.95em">Password is the same for all chapters: <em>use your secret</em></p>
+    </div>
+  </div>
+
+  <!-- INTRO SCREEN (after correct password; shows secret-text to click) -->
+  <div id="introScreen" class="screen">
+    <div class="intro-screen-content">
+      <div class="secret-text" id="secretText">Anirrudh + Jiya = Aniya</div>
+      <p class="quote">"Ek naam... jo dil se nikal kar kahani ban gaya."</p>
+    </div>
+  </div>
+
+  <!-- DIARY SCREEN (chapter content) -->
+  <div id="diaryScreen" class="screen">
+    <div class="butterfly">🦋</div>
+    <div class="diary-screen-content">
+      <h1 id="chapterHeading">Welcome to Aniya</h1>
+      <p id="chapterSubtitle" class="lead">This chapter holds your words, art, and emotions.</p>
+
+      <!-- static seeded cards (as in your original diary) -->
+      <div id="staticCardsContainer">
+        <!-- inserted dynamically for Chapter 1 -->
+      </div>
+
+      <div class="card">
+        <h2>My Diary Entries ✍️</h2>
+        <textarea id="newEntry" rows="3" placeholder="Write a new diary entry..."></textarea>
+        <button id="addEntryBtn">Add Entry</button>
+        <div id="entries"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button id="backToHome" style="background:#fff; color:var(--accent); border:2px solid var(--accent)">Back to My Secret Sky</button>
+        <button id="logoutBtn" style="display:none;">Lock Chapter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Music toggle -->
+  <button id="musicToggle" onclick="toggleMusic()">🔊 Pause Music</button>
+
+<script>
+/* ---------------------------
+  Storage keys and initial data
+   --------------------------- */
+const STORAGE_KEY = 'mySecretSkyChapters_v1';
+let chapters = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+let currentChapterId = null;
+
+/* If no chapters exist, seed with Chapter 1 — Spacial Feeling 💌 using your diary content */
+if (chapters.length === 0) {
+  chapters.push({
+    id: generateId(),
+    title: 'Chapter 1 – Spacial Feeling  💌',
+    created: Date.now(),
+    entries: [],
+    staticCards: [
+      {
+        title: 'अनिया – जब पहली बार लिखा गया... ✍️',
+        html: `हम मिले थे… हां, आमने-सामने भी आए थे,<br>पर उस वक्त एक-दूसरे के लिए बस अजनबी थे।<br>बात नहीं हुई थी, लेकिन नाम सुन लिया था — <strong>Anirrudh</strong><br><br>और जाने क्यों, वो नाम दिल में अटक गया।<br>मैंने चुपचाप अपने नाम से उसका नाम जोड़ दिया —<br><strong>Jiya + Anirrudh = Aniya</strong><br><br>तब हमें कुछ पता नहीं था कि आगे क्या होगा...<br>बस एक छोटा सा नाम था — जो मन में अच्छा लगा।<br>और आज भी वही नाम… बस अपना सा लगता है।`
+      },
+      {
+        title: 'Tere Hone Ka Ehsaas 💫',
+        html: `कभी-कभी कुछ लोग ज़िंदगी में चुपचाप आ जाते हैं... और सब कुछ थोड़ा बेहतर लगने लगता है। ना कोई बड़ा इज़हार, ना बड़े लफ़्ज़ — बस उनकी मौजूदगी ही काफी होती है। तुम वैसे ही हो... एक सुकून जैसा एहसास।<br><br><em>"कुछ लोग बिना कहे भी बहुत कुछ कह जाते हैं..."</em>`
+      },
+      {
+        title: 'Ek Rishta Sa... 🌿',
+        html: `हमारे बीच कुछ तो है — जो नाम देने की ज़रूरत कभी महसूस ही नहीं हुई। बस हर बार बात करते हुए, हर पल साथ रहते हुए... लगता है जैसे ये सब खास है। क्या है, कैसा है... शायद हम खुद भी पूरी तरह नहीं समझते, पर महसूस ज़रूर करते हैं।<br><br><em>"कुछ रिश्ते बस महसूस होते हैं, बयान नहीं..."</em>`
+      }
+    ]
+  });
+  saveChapters();
+}
+
+/* ---------------------------
+   UI references
+   --------------------------- */
+const homeScreen = document.getElementById('homeScreen');
+const lockScreen = document.getElementById('lockScreen');
+const introScreen = document.getElementById('introScreen');
+const diaryScreen = document.getElementById('diaryScreen');
+
+const chaptersGrid = document.getElementById('chaptersGrid');
+const addChapterBtn = document.getElementById('addChapterBtn');
+const newChapterName = document.getElementById('newChapterName');
+
+const unlockBtn = document.getElementById('unlockBtn');
+const passwordInput = document.getElementById('passwordInput');
+const lockTitle = document.getElementById('lockTitle');
+const backToHomeFromLock = document.getElementById('backToHomeFromLock');
+
+const secretText = document.getElementById('secretText');
+const chapterHeading = document.getElementById('chapterHeading');
+const chapterSubtitle = document.getElementById('chapterSubtitle');
+const staticCardsContainer = document.getElementById('staticCardsContainer');
+
+const addEntryBtn = document.getElementById('addEntryBtn');
+const newEntry = document.getElementById('newEntry');
+const entriesDiv = document.getElementById('entries');
+const backToHome = document.getElementById('backToHome');
+const logoutBtn = document.getElementById('logoutBtn');
+
+const music = document.getElementById('backgroundMusic');
+const musicToggle = document.getElementById('musicToggle');
+
+/* ---------------------------
+   Helpers
+   --------------------------- */
+function generateId(){ return 'ch_' + Math.random().toString(36).slice(2,9); }
+function saveChapters(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(chapters)); }
+function findChapter(id){ return chapters.find(c => c.id === id); }
+
+/* ---------------------------
+   Render home chapters (with edit/delete icons)
+   --------------------------- */
+function renderChapters(){
+  chaptersGrid.innerHTML = '';
+  chapters.forEach(ch => {
+    const card = document.createElement('div');
+    card.className = 'chapter-card';
+    card.dataset.id = ch.id;
+    // card content
+    card.innerHTML = `
+      <div class="card-icons">
+        <div class="icon-btn" title="Edit chapter name" data-action="edit">✏️</div>
+        <div class="icon-btn" title="Delete chapter" data-action="delete">🗑️</div>
+      </div>
+      <small>Created: ${new Date(ch.created).toLocaleDateString()}</small>
+      <h3>${escapeHtml(ch.title)}</h3>
+    `;
+    // double click open
+    card.addEventListener('dblclick', ()=> openChapterLock(ch.id));
+    // handle icon clicks separately (stop propagation so dblclick not triggered)
+    card.querySelectorAll('.icon-btn').forEach(btn => {
+      btn.addEventListener('click', (ev)=>{
+        ev.stopPropagation();
+        const action = btn.dataset.action;
+        if (action === 'edit') editChapterPrompt(ch.id);
+        if (action === 'delete') deleteChapterConfirm(ch.id);
+      });
+    });
+    // single click small UX feedback
+    card.addEventListener('click', ()=> {
+      card.style.transform = 'scale(0.995)';
+      setTimeout(()=> card.style.transform = '', 120);
+    });
+    chaptersGrid.appendChild(card);
+  });
+}
+
+/* escape simple html for card titles */
+function escapeHtml(text){
+  return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+/* ---------------------------
+   Add chapter
+   --------------------------- */
+addChapterBtn.addEventListener('click', ()=>{
+  const name = newChapterName.value.trim();
+  if (!name){ alert('Please enter chapter name'); return; }
+  const newCh = { id: generateId(), title: name, created: Date.now(), entries: [], staticCards: [] };
+  chapters.unshift(newCh);
+  saveChapters();
+  newChapterName.value = '';
+  renderChapters();
+});
+
+/* allow Enter key to add */
+newChapterName.addEventListener('keydown', (e)=> { if (e.key === 'Enter') addChapterBtn.click(); });
+
+/* ---------------------------
+   Edit / Delete chapter functions
+   --------------------------- */
+function editChapterPrompt(chId){
+  const ch = findChapter(chId);
+  if (!ch) return alert('Chapter not found');
+  const newName = prompt('Rename chapter:', ch.title);
+  if (newName === null) return; // cancelled
+  const trimmed = newName.trim();
+  if (!trimmed) return alert('Name cannot be empty');
+  ch.title = trimmed;
+  ch.created = ch.created; // keep created same
+  saveChapters();
+  renderChapters();
+  // if currently open chapter renamed, update heading
+  if (currentChapterId === chId) chapterHeading.textContent = ch.title;
+}
+
+function deleteChapterConfirm(chId){
+  const ch = findChapter(chId);
+  if (!ch) return;
+  if (!confirm(`Delete "${ch.title}"? This will remove it and its entries.`)) return;
+  const idx = chapters.findIndex(c => c.id === chId);
+  if (idx >= 0) chapters.splice(idx,1);
+  saveChapters();
+  renderChapters();
+  // if currently open chapter deleted, go home
+  if (currentChapterId === chId){
+    currentChapterId = null;
+    showScreen(homeScreen);
+    document.body.classList.remove('diary-open');
+  }
+}
+
+/* ---------------------------
+   Open chapter: show lock screen
+   --------------------------- */
+function openChapterLock(chId){
+  currentChapterId = chId;
+  const ch = findChapter(chId);
+  lockTitle.textContent = ch ? ch.title : 'Unlock Chapter';
+  showScreen(lockScreen);
+  passwordInput.value = '';
+  passwordInput.focus();
+}
+
+/* Back button from lock screen */
+backToHomeFromLock.addEventListener('click', ()=> {
+  currentChapterId = null;
+  showScreen(homeScreen);
+});
+
+/* ---------------------------
+   Unlock logic (password)
+   --------------------------- */
+const PASSWORD = 'Aniya0515';
+unlockBtn.addEventListener('click', ()=> {
+  const v = passwordInput.value || '';
+  if (v === PASSWORD){
+    showScreen(introScreen);
+    // prepare diary heading content (but wait until user clicks secret text)
+    const ch = findChapter(currentChapterId);
+    if (ch){
+      chapterHeading.textContent = ch.title;
+      chapterSubtitle.textContent = 'This chapter holds your words, art, and emotions.';
+    }
+  } else {
+    alert('Wrong password, try again!');
+  }
+});
+passwordInput.addEventListener('keydown', (e)=> { if (e.key === 'Enter') unlockBtn.click(); });
+
+/* secret text click -> open diary */
+secretText.addEventListener('click', ()=> {
+  showDiaryForCurrentChapter();
+});
+
+/* ---------------------------
+   Show diary for current chapter
+   --------------------------- */
+function showDiaryForCurrentChapter(){
+  const ch = findChapter(currentChapterId);
+  if (!ch) { alert('Chapter not found'); showScreen(homeScreen); return; }
+  // heading & body background swap
+  chapterHeading.textContent = ch.title;
+  staticCardsContainer.innerHTML = '';
+  if (ch.staticCards && ch.staticCards.length){
+    ch.staticCards.forEach(card => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `<h2>${card.title}</h2><p>${card.html}</p>`;
+      staticCardsContainer.appendChild(div);
+    });
+  }
+  renderEntries();
+  showScreen(diaryScreen);
+  // change body bg to diary pink vibe
+  document.body.classList.add('diary-open');
+
+  // prepare music
+  try { music.currentTime = 0; music.play().then(()=> { musicToggle.style.display = 'block'; musicToggle.textContent = '🔊 Pause Music'; }).catch(()=> { musicToggle.style.display = 'block'; musicToggle.textContent = '🔈 Play Music'; }); } catch(e){}
+  logoutBtn.style.display = 'inline-block';
+}
+
+/* ---------------------------
+   Add / render / edit / delete entries stored per chapter
+   --------------------------- */
+addEntryBtn.addEventListener('click', ()=> {
+  const text = newEntry.value.trim();
+  if (!text) return;
+  const ch = findChapter(currentChapterId);
+  if (!ch) return alert('No chapter open');
+  ch.entries.unshift(text);
+  newEntry.value = '';
+  saveChapters();
+  renderEntries();
+});
+
+function renderEntries(){
+  entriesDiv.innerHTML = '';
+  const ch = findChapter(currentChapterId);
+  if (!ch) return;
+  if (!ch.entries || ch.entries.length === 0){
+    entriesDiv.innerHTML = '<p style="color:#7a4f6b;">No entries yet — write something from the heart ✍️</p>';
+    return;
+  }
+  ch.entries.forEach((entry, idx) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'entry';
+    wrapper.innerHTML = `
+      <div class="entry-text" id="text_${idx}">${escapeHtmlForDisplay(entry)}</div>
+      <textarea class="hidden" id="edit_${idx}" rows="3">${entry}</textarea>
+      <div class="entry-buttons">
+        <button title="Edit" onclick="startEdit(${idx})">✏️</button>
+        <button title="Delete" onclick="deleteEntry(${idx})">🗑️</button>
+        <button class="hidden" id="saveBtn_${idx}" onclick="saveEdit(${idx})">💾</button>
+      </div>
+    `;
+    entriesDiv.appendChild(wrapper);
+  });
+}
+
+function escapeHtmlForDisplay(text){
+  return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\n','<br>');
+}
+
+function deleteEntry(index){
+  if (!confirm('Are you sure you want to delete this entry?')) return;
+  const ch = findChapter(currentChapterId);
+  if (!ch) return;
+  ch.entries.splice(index,1);
+  saveChapters();
+  renderEntries();
+}
+
+function startEdit(index){
+  document.getElementById(`text_${index}`).classList.add('hidden');
+  document.getElementById(`edit_${index}`).classList.remove('hidden');
+  document.getElementById(`saveBtn_${index}`).classList.remove('hidden');
+}
+
+function saveEdit(index){
+  const edited = document.getElementById(`edit_${index}`).value.trim();
+  const ch = findChapter(currentChapterId);
+  if (!ch) return;
+  ch.entries[index] = edited;
+  saveChapters();
+  renderEntries();
+}
+
+/* ---------------------------
+   Navigation buttons
+   --------------------------- */
+backToHome.addEventListener('click', ()=> {
+  currentChapterId = null;
+  showScreen(homeScreen);
+  // pause music optionally
+  if (!music.paused){ music.pause(); musicToggle.textContent = '🔈 Play Music'; musicToggle.style.display = 'none'; }
+  document.body.classList.remove('diary-open');
+});
+logoutBtn.addEventListener('click', ()=> {
+  currentChapterId = null;
+  showScreen(homeScreen);
+  if (!music.paused){ music.pause(); musicToggle.textContent = '🔈 Play Music'; musicToggle.style.display = 'none'; }
+  document.body.classList.remove('diary-open');
+});
+
+/* ---------------------------
+   Screen switching helper
+   --------------------------- */
+function showScreen(screenEl){
+  [homeScreen, lockScreen, introScreen, diaryScreen].forEach(s => s.classList.remove('active'));
+  screenEl.classList.add('active');
+  // adjust overflow so diary can scroll
+  document.body.style.overflow = (screenEl === diaryScreen) ? 'auto' : 'hidden';
+  // if showing home screen, ensure body uses home bg
+  if (screenEl === homeScreen) document.body.classList.remove('diary-open');
+}
+
+/* ---------------------------
+   Music control
+   --------------------------- */
+function toggleMusic(){
+  if (music.paused){
+    music.play();
+    musicToggle.textContent = '🔊 Pause Music';
+  } else {
+    music.pause();
+    musicToggle.textContent = '🔈 Play Music';
+  }
+}
+musicToggle.addEventListener('click', toggleMusic);
+
+/* Show play/pause button state on user interaction / autoplay handling */
+window.addEventListener('load', ()=> {
+  renderChapters();
+  // If browser blocks autoplay, show Play button when diary opens (handled there)
+});
+
+/* ---------------------------
+   Utility: expose small API for inline onclick in generated HTML
+   --------------------------- */
+window.startEdit = startEdit;
+window.deleteEntry = deleteEntry;
+window.saveEdit = saveEdit;
+
+/* ---------------------------
+   End of script
+   --------------------------- */
+</script>
+</body>
+</html>
